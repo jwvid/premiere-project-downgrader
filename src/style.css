@@ -62,8 +62,20 @@ h2 { font-size: 17px; margin: 0 0 10px; }
 .agree { display: inline-flex; gap: 10px; align-items: center; font-weight: 600; cursor: pointer; }
 .agree input { width: 18px; height: 18px; accent-color: var(--accent); margin: 0; }
 
-.target { display: flex; gap: 10px; align-items: baseline; margin: 0 0 10px; font-size: 14px; color: var(--muted); }
-.target strong { color: var(--text); font-size: 15px; }
+.targets { border: 0; margin: 0 0 14px; padding: 0; }
+.targets legend { font-size: 14px; color: var(--muted); margin-bottom: 8px; padding: 0; }
+#targets { display: grid; gap: 8px; }
+.target-opt { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; cursor: pointer; }
+.target-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.target-opt input { margin: 3px 0 0; width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.target-body { display: grid; gap: 2px; min-width: 0; }
+.target-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.target-text { font-size: 14px; color: var(--muted); }
+.target-checked { font-size: 13px; color: var(--ok); }
+.badge { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; background: var(--line); color: var(--text); }
+.risk-low .badge { background: color-mix(in srgb, var(--ok) 18%, transparent); color: var(--ok); }
+.risk-medium .badge { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-line); }
+.risk-high .badge { background: color-mix(in srgb, var(--err) 15%, transparent); color: var(--err); }
 
 .drop {
   display: flex; flex-direction: column; align-items: center; gap: 6px;

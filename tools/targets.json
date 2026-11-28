@@ -1,0 +1,11 @@
+[
+ {"id": "2026", "label": "Premiere Pro 2026 (26.3.2 이상)",
+  "labels": {"ko": "Premiere Pro 2026 (26.3.2 이상)", "en": "Premiere Pro 2026 (26.3.2 or later)"},
+  "suffix": "_2026", "risk": "low", "to": "26.5.3", "checkedIn": "26.5.2"},
+ {"id": "2026-early", "label": "Premiere Pro 2026 (26.0 ~ 26.3.1)",
+  "labels": {"ko": "Premiere Pro 2026 (26.0 ~ 26.3.1)", "en": "Premiere Pro 2026 (26.0 to 26.3.1)"},
+  "suffix": "_2026early", "risk": "medium", "to": "26.3.0", "checkedIn": null},
+ {"id": "2025", "label": "Premiere Pro 2025 (25.0 이상)",
+  "labels": {"ko": "Premiere Pro 2025 (25.0 이상)", "en": "Premiere Pro 2025 (25.0 or later)"},
+  "suffix": "_2025", "risk": "high", "to": "25.6.6", "checkedIn": "25.6.6", "fill": "fill-2025.json"}
+]

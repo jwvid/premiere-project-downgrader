@@ -1,4 +1,4 @@
-import { downgradeXml, inspectXml, describeProjectVersion, isGzip, TARGETS } from './downgrader.js';
+import { downgradeXml, inspectXml, describeProjectVersion, isGzip, targetsFor, TARGETS } from './downgrader.js';
 
 const $ = (s) => document.querySelector(s);
 const lang = (navigator.language || 'ko').toLowerCase().startsWith('ko') ? 'ko' : 'en';
@@ -7,14 +7,14 @@ document.documentElement.lang = lang;
 const T = {
   ko: {
     title: 'Premiere 프로젝트 다운그레이드',
-    lead: 'Premiere Pro 2027에서 저장한 프로젝트를 Premiere Pro 2026(26.5)에서 열 수 있게 바꿉니다.',
+    lead: '새 버전 Premiere Pro에서 저장한 프로젝트를 2026이나 2025에서 열 수 있게 바꿉니다.',
     privacy: '파일은 이 브라우저 안에서만 처리합니다. 서버로 올라가지 않습니다.',
     drop: '.prproj 파일을 여기에 놓거나 눌러서 선택해 주세요',
     dropSub: '여러 파일을 한 번에 넣을 수 있습니다',
     warnTitle: '변환 전에 확인해 주세요',
-    warn1: '2027에서만 있는 효과, 기능, 설정은 2026에서 사라지거나 오류가 날 수 있습니다.',
+    warn1: '새 버전에만 있는 효과, 기능, 설정은 사라지거나 오류가 날 수 있습니다. 낮은 버전으로 갈수록 위험이 커집니다.',
     warn2: '원본 파일은 바꾸지 않습니다. 변환한 사본을 새로 저장합니다. 원본은 지우지 말고 보관해 주세요.',
-    warn3: '2026에서 연 뒤 시퀀스, 효과, 키프레임, 자막을 직접 확인해 주세요.',
+    warn3: '변환한 프로젝트를 연 뒤 시퀀스, 효과, 키프레임, 자막을 직접 확인해 주세요.',
     warn4: 'Adobe가 지원하는 방법이 아닙니다. 중요한 프로젝트는 백업을 먼저 해 주세요.',
     agree: '위 내용을 확인했습니다',
     target: '변환 대상',
@@ -23,9 +23,18 @@ const T = {
     saved: '저장 버전',
     project: '프로젝트 버전',
     changed: (n) => `버전 번호 ${n.toLocaleString()}곳을 바꿨습니다`,
-    nothing: '이미 2026에서 열 수 있는 프로젝트입니다. 바꿀 것이 없습니다.',
-    unknown: (n) => `2026 기준표에 없는 항목 ${n}종이 있습니다. 2026에서 사라지거나 오류가 날 수 있습니다.`,
-    newer: '2027보다 새 버전에서 저장한 파일입니다. 변환은 하지만 열리지 않을 수 있습니다.',
+    nothing: '이미 이 버전에서 열 수 있는 프로젝트입니다. 바꿀 것이 없습니다.',
+    notOlder: '이 파일은 고른 버전보다 새 버전에서 저장한 파일이 아닙니다. 더 낮은 버전을 골라 주세요.',
+    filled: (n) => `2025가 필요로 하는 기본값 ${n.toLocaleString()}곳을 채웠습니다`,
+    risk: { low: '위험 낮음', medium: '위험 보통', high: '위험 높음' },
+    riskText: {
+      low: '2027에서 추가된 기능만 사라질 수 있습니다.',
+      medium: '26.3.2 이후 추가된 기능도 사라질 수 있습니다. 이 버전은 실제 Premiere에서 열어 보지 못했습니다.',
+      high: '2026에서 바뀐 저장 형식을 2025 형식으로 되돌립니다. 새 마스크 같은 2026 기능은 꺼지거나 사라지고, 프로젝트에 따라 열리지 않을 수 있습니다.',
+    },
+    checked: (v) => `Premiere ${v}에서 확인함`,
+    unknown: (n) => `고른 버전의 기준표에 없는 항목 ${n}종이 있습니다. 사라지거나 오류가 날 수 있습니다.`,
+    newer: '이 도구가 아는 것보다 새 버전에서 저장한 파일입니다. 변환은 하지만 열리지 않을 수 있습니다.',
     download: '변환한 파일 받기',
     again: '다시 받기',
     notPremiere: 'Premiere 프로젝트 파일이 아닙니다.',
@@ -34,26 +43,25 @@ const T = {
     howTitle: '어떻게 바꾸나요',
     how: [
       '.prproj 파일은 gzip으로 압축한 XML입니다. 저장된 항목마다 Version 번호가 있고, Premiere는 자기가 아는 것보다 높은 번호가 있으면 파일을 열지 않습니다.',
-      '실제 2026과 2027 프로젝트 약 2,100개를 비교한 결과, 2027에서 번호가 오른 항목은 프로젝트(45→46), 미디어(30→31, 27.1은 32), 비디오 스트림(23→24, 27.1은 25), 클립(18→19) 네 가지였습니다. 구조가 새로 생긴 항목은 없었습니다.',
-      '이 도구는 2026이 직접 쓰는 최고 번호보다 높은 번호만 그 값으로 낮춥니다. 나머지 내용은 한 글자도 바꾸지 않습니다.',
+      '실제 프로젝트 약 2,300개를 비교해, 버전마다 Premiere가 직접 쓰는 가장 높은 번호를 표로 만들었습니다. 이 도구는 그보다 높은 번호만 그 값으로 낮춥니다.',
+      '2027에서 2026으로는 번호 네 가지만 바뀌어서 나머지 내용은 그대로 둡니다. 2026은 기본값과 같은 항목을 저장하지 않기 시작했기 때문에, 2025로 바꿀 때는 2025가 필요로 하는 기본값(트랙 잠금, 오디오 채널 종류 같은 항목)을 다시 채워 넣습니다.',
     ],
     openTitle: '연 뒤에',
-    open: '2026에서 열면 Premiere가 프로젝트를 변환한다고 묻거나 저장 위치를 물을 수 있습니다. 새 이름으로 저장해 주세요.',
+    open: 'Premiere가 프로젝트를 변환한다고 묻거나, 일부 기능을 켜지 않고 열지 묻는 창이 나올 수 있습니다. 연 뒤에는 새 이름으로 저장해 주세요.',
     footer: '이 도구는 Adobe와 관계없는 비공식 도구입니다.',
-    suffix: '_2026',
     file: '파일',
     count: '개수',
   },
   en: {
     title: 'Premiere Project Downgrader',
-    lead: 'Makes a project saved in Premiere Pro 2027 open in Premiere Pro 2026 (26.5).',
+    lead: 'Makes a project saved in a newer Premiere Pro open in 2026 or 2025.',
     privacy: 'Files are processed in this browser only. Nothing is uploaded.',
     drop: 'Drop .prproj files here, or click to choose',
     dropSub: 'You can add several files at once',
     warnTitle: 'Please read before converting',
-    warn1: 'Effects, features and settings that exist only in 2027 may be lost or cause errors in 2026.',
+    warn1: 'Effects, features and settings that exist only in the newer version may be lost or cause errors. The older the target, the higher the risk.',
     warn2: 'Your original file is not changed. A converted copy is saved. Keep the original.',
-    warn3: 'After opening in 2026, check sequences, effects, keyframes and captions.',
+    warn3: 'After opening the converted project, check sequences, effects, keyframes and captions.',
     warn4: 'This is not supported by Adobe. Back up important projects first.',
     agree: 'I understand',
     target: 'Target',
@@ -62,9 +70,18 @@ const T = {
     saved: 'Saved with',
     project: 'Project version',
     changed: (n) => `Changed ${n.toLocaleString()} version numbers`,
-    nothing: 'This project already opens in 2026. Nothing to change.',
-    unknown: (n) => `${n} item types are not in the 2026 reference table. They may be lost or cause errors in 2026.`,
-    newer: 'This file was saved by a version newer than 2027. It will be converted but may not open.',
+    nothing: 'This project already opens in that version. Nothing to change.',
+    notOlder: 'This file was not saved by a version newer than the one you chose. Choose an older version.',
+    filled: (n) => `Filled ${n.toLocaleString()} default values that 2025 needs`,
+    risk: { low: 'Low risk', medium: 'Medium risk', high: 'High risk' },
+    riskText: {
+      low: 'Only features added in 2027 may be lost.',
+      medium: 'Features added after 26.3.2 may be lost too. Not yet checked in a real Premiere of this version.',
+      high: 'Turns the 2026 file format back into the 2025 one. 2026 features such as the new masking are turned off or lost, and some projects may not open.',
+    },
+    checked: (v) => `Checked in Premiere ${v}`,
+    unknown: (n) => `${n} item types are not in the reference table of the chosen version. They may be lost or cause errors.`,
+    newer: 'This file was saved by a version newer than this tool knows. It will be converted but may not open.',
     download: 'Download converted file',
     again: 'Download again',
     notPremiere: 'This is not a Premiere project file.',
@@ -73,19 +90,19 @@ const T = {
     howTitle: 'How it works',
     how: [
       'A .prproj file is gzip-compressed XML. Every saved item has a Version number, and Premiere refuses a file that contains a number higher than it knows.',
-      'Comparing about 2,100 real 2026 and 2027 projects, 2027 raised four numbers: Project (45→46), Media (30→31, 32 in 27.1), VideoStream (23→24, 25 in 27.1) and Clip (18→19). No new structure was found.',
-      'This tool lowers only the numbers that are higher than what 2026 itself writes. Everything else stays byte for byte the same.',
+      'From about 2,300 real projects we built, per version, the highest numbers Premiere itself writes. This tool lowers only the numbers above them.',
+      'From 2027 to 2026 only four numbers change, so everything else stays as it is. 2026 stopped saving items that hold their default value, so converting to 2025 also puts back the defaults 2025 needs, such as track lock and audio channel type.',
     ],
     openTitle: 'After opening',
-    open: 'Premiere 2026 may ask to convert the project or where to save it. Save it under a new name.',
+    open: 'Premiere may ask to convert the project, or whether to open it without some features. After it opens, save it under a new name.',
     footer: 'Unofficial tool, not affiliated with Adobe.',
-    suffix: '_2026',
     file: 'File',
     count: 'Count',
   },
 }[lang];
 
-const TARGET_ID = '26.5';
+const TARGET_IDS = Object.keys(TARGETS).sort((a, b) => (TARGETS[b].upTo > TARGETS[a].upTo ? 1 : -1));
+let targetId = TARGET_IDS[0];
 
 function fill() {
   document.title = T.title;
@@ -94,7 +111,20 @@ function fill() {
     if (typeof v === 'string') el.textContent = v;
   }
   $('#how').replaceChildren(...T.how.map((p) => Object.assign(document.createElement('p'), { textContent: p })));
-  $('#targetName').textContent = TARGETS[TARGET_ID].label;
+  const list = $('#targets');
+  list.replaceChildren(...TARGET_IDS.map((id) => {
+    const t = TARGETS[id];
+    const label = el('label', `target-opt risk-${t.risk}`);
+    const input = Object.assign(document.createElement('input'), { type: 'radio', name: 'target', value: id, checked: id === targetId });
+    input.addEventListener('change', () => { targetId = id; });
+    const body = el('span', 'target-body');
+    const top = el('span', 'target-top');
+    top.append(el('strong', null, (t.labels && t.labels[lang]) || t.label), el('span', 'badge', T.risk[t.risk]));
+    body.append(top, el('span', 'target-text', T.riskText[t.risk]));
+    if (t.checkedIn) body.append(el('span', 'target-checked', T.checked(t.checkedIn)));
+    label.append(input, body);
+    return label;
+  }));
 }
 
 async function gunzip(bytes) {
@@ -113,12 +143,13 @@ function el(tag, cls, text) {
   return e;
 }
 
-function outName(name) {
+function outName(name, id) {
   const base = name.replace(/\.prproj$/i, '');
-  return `${base}${T.suffix}.prproj`;
+  return `${base}${TARGETS[id].suffix || '_' + id}.prproj`;
 }
 
 async function handle(file, auto) {
+  const id = targetId;
   const card = el('li', 'card');
   const head = el('div', 'card-head');
   head.append(el('strong', 'fname', file.name), el('span', 'state', T.reading));
@@ -137,23 +168,25 @@ async function handle(file, auto) {
     const info = inspectXml(xml);
     state.textContent = T.converting;
     await new Promise((r) => setTimeout(r, 0));
-    const { xml: out, report } = downgradeXml(xml, TARGET_ID);
+    const { xml: out, report } = downgradeXml(xml, id);
 
     const meta = el('dl', 'meta');
     const row = (k, v) => meta.append(el('dt', null, k), el('dd', null, v));
     if (info.savedWith) row(T.saved, `Premiere Pro ${info.savedWith}`);
     const pvName = describeProjectVersion(info.projectVersion);
     row(T.project, `${info.projectVersion ?? '?'}${pvName ? ` (${pvName})` : ''} → ${report.afterProjectVersion}`);
+    row(T.target, (TARGETS[id].labels && TARGETS[id].labels[lang]) || TARGETS[id].label);
     card.append(meta);
 
-    if (report.changedTotal === 0) {
+    if (report.changedTotal === 0 && !report.filledTotal) {
       state.textContent = '';
-      card.append(el('p', 'note ok', T.nothing));
+      card.append(el('p', 'note ok', targetsFor(info).includes(id) || !info.savedWith ? T.nothing : T.notOlder));
       card.classList.add('is-ok');
       return;
     }
     if (info.projectVersion > 46) card.append(el('p', 'note warn', T.newer));
     card.append(el('p', 'note ok', T.changed(report.changedTotal)));
+    if (report.filledTotal) card.append(el('p', 'note ok', T.filled(report.filledTotal)));
     if (report.unknown.length) card.append(el('p', 'note warn', T.unknown(report.unknown.length)));
 
     const det = el('details');
@@ -163,6 +196,11 @@ async function handle(file, auto) {
     for (const c of report.changed) {
       const tr = el('tr');
       tr.append(el('td', 'mono', c.tag), el('td', 'mono', `${c.from.join(', ')} → ${c.to}`), el('td', 'num', c.count.toLocaleString()));
+      tb.append(tr);
+    }
+    for (const f of report.filled) {
+      const tr = el('tr');
+      tr.append(el('td', 'mono', `${f.tag} ${f.field}`), el('td', 'mono', '+'), el('td', 'num', f.count.toLocaleString()));
       tb.append(tr);
     }
     for (const u of report.unknown) {
@@ -178,7 +216,7 @@ async function handle(file, auto) {
     const url = URL.createObjectURL(new Blob([gz], { type: 'application/octet-stream' }));
     const a = el('a', 'btn', T.download);
     a.href = url;
-    a.download = outName(file.name);
+    a.download = outName(file.name, id);
     card.append(a);
     state.textContent = '';
     card.classList.add('is-done');
