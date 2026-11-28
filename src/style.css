@@ -131,3 +131,6 @@ tr.unk td { color: var(--warn-text); }
 .info p { margin: 0 0 10px; }
 footer { margin-top: 32px; font-size: 13px; color: var(--muted); }
 footer a { color: var(--accent); }
+
+.moved { margin: 14px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--accent-soft); font-size: 14px; }
+.moved a { color: var(--accent); font-weight: 600; }

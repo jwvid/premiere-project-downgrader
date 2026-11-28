@@ -7,6 +7,8 @@ document.documentElement.lang = lang;
 const T = {
   ko: {
     title: 'Premiere 프로젝트 다운그레이드',
+    moved: '이 도구는 루카모티브 홈페이지에서도 제공합니다. 새 버전표는 그곳에 먼저 반영됩니다.',
+    movedLink: '루카모티브에서 열기',
     lead: '새 버전 Premiere Pro에서 저장한 프로젝트를 2026이나 2025에서 열 수 있게 바꿉니다.',
     privacy: '파일은 이 브라우저 안에서만 처리합니다. 서버로 올라가지 않습니다.',
     drop: '.prproj 파일을 여기에 놓거나 눌러서 선택해 주세요',
@@ -54,6 +56,8 @@ const T = {
   },
   en: {
     title: 'Premiere Project Downgrader',
+    moved: 'This tool is now also on the LUCAMOTIVE website, where new version tables arrive first.',
+    movedLink: 'Open on LUCAMOTIVE',
     lead: 'Makes a project saved in a newer Premiere Pro open in 2026 or 2025.',
     privacy: 'Files are processed in this browser only. Nothing is uploaded.',
     drop: 'Drop .prproj files here, or click to choose',
@@ -106,6 +110,9 @@ let targetId = TARGET_IDS[0];
 
 function fill() {
   document.title = T.title;
+  const home = `https://lucamotive.com/${lang === 'ko' ? 'kr' : 'en'}/tools/premiere-project-downgrader/`;
+  $('#canonical').href = home;
+  $('#movedLink').href = home;
   for (const el of document.querySelectorAll('[data-t]')) {
     const v = T[el.dataset.t];
     if (typeof v === 'string') el.textContent = v;
